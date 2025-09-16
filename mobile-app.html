@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SuperPOS Mobile Scanner</title>
+    <script src="https://cdn.jsdelivr.net/npm/quagga@0.12.1/dist/quagga.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a1a;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .scanner-container {
+            flex: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #scanner {
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .scan-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 150px;
+            border: 3px solid #00ff00;
+            border-radius: 10px;
+            pointer-events: none;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { border-color: #00ff00; }
+            50% { border-color: #00aa00; }
+            100% { border-color: #00ff00; }
+        }
+        
+        .scan-overlay::before {
+            content: "Point barcode here";
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .controls {
+            padding: 20px;
+            background: #2a2a2a;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn.secondary {
+            background: #444;
+        }
+        
+        .status {
+            padding: 15px;
+            margin: 10px 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .status.success {
+            background: rgba(40, 167, 69, 0.2);
+            border: 1px solid #28a745;
+            color: #28a745;
+        }
+        
+        .status.error {
+            background: rgba(220, 53, 69, 0.2);
+            border: 1px solid #dc3545;
+            color: #dc3545;
+        }
+        
+        .status.info {
+            background: rgba(23, 162, 184, 0.2);
+            border: 1px solid #17a2b8;
+            color: #17a2b8;
+        }
+        
+        .product-info {
+            background: #2a2a2a;
+            margin: 10px 20px;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #28a745;
+        }
+        
+        .product-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .product-price {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #28a745;
+            margin-bottom: 5px;
+        }
+        
+        .product-barcode {
+            font-family: monospace;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        
+        .connection-status {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .connection-status.connected {
+            background: rgba(40, 167, 69, 0.2);
+            border: 1px solid #28a745;
+            color: #28a745;
+        }
+        
+        .connection-status.disconnected {
+            background: rgba(220, 53, 69, 0.2);
+            border: 1px solid #dc3545;
+            color: #dc3545;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .manual-input {
+            padding: 20px;
+            background: #2a2a2a;
+        }
+        
+        .manual-input input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #444;
+            border-radius: 10px;
+            background: #333;
+            color: white;
+            font-size: 1.1rem;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .manual-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .recent-scans {
+            background: #2a2a2a;
+            margin: 10px 20px;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .recent-scans h3 {
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+        
+        .scan-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #444;
+        }
+        
+        .scan-item:last-child {
+            border-bottom: none;
+        }
+        
+        .scan-item .name {
+            font-weight: bold;
+        }
+        
+        .scan-item .time {
+            color: #aaa;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">📱 SuperPOS Scanner</div>
+        <div class="subtitle">Point camera at barcode to scan</div>
+    </div>
+    
+    <div class="connection-status disconnected" id="connectionStatus">
+        🔴 Disconnected
+    </div>
+    
+    <div id="status" class="status info hidden">
+        Ready to scan
+    </div>
+    
+    <div class="scanner-container">
+        <div id="scanner"></div>
+        <div class="scan-overlay"></div>
+    </div>
+    
+    <div class="controls">
+        <button id="startBtn" class="btn">Start Camera</button>
+        <button id="stopBtn" class="btn secondary" disabled>Stop Camera</button>
+        <button id="manualBtn" class="btn secondary">Manual Input</button>
+    </div>
+    
+    <div id="manualInput" class="manual-input hidden">
+        <input type="text" id="barcodeInput" placeholder="Enter barcode manually..." />
+        <button id="addManualBtn" class="btn">Add to Cart</button>
+    </div>
+    
+    <div id="productInfo" class="product-info hidden">
+        <div class="product-name" id="productName"></div>
+        <div class="product-price" id="productPrice"></div>
+        <div class="product-barcode" id="productBarcode"></div>
+    </div>
+    
+    <div class="recent-scans">
+        <h3>Recent Scans</h3>
+        <div id="recentScansList"></div>
+    </div>
+
+    <script>
+        let isScanning = false;
+        let recentScans = [];
+        
+        const statusEl = document.getElementById('status');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const manualBtn = document.getElementById('manualBtn');
+        const manualInput = document.getElementById('manualInput');
+        const barcodeInput = document.getElementById('barcodeInput');
+        const addManualBtn = document.getElementById('addManualBtn');
+        const productInfo = document.getElementById('productInfo');
+        const recentScansList = document.getElementById('recentScansList');
+        
+        function showStatus(message, type = 'info') {
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+            statusEl.classList.remove('hidden');
+            
+            setTimeout(() => {
+                statusEl.classList.add('hidden');
+            }, 3000);
+        }
+        
+        function updateConnectionStatus(connected) {
+            if (connected) {
+                connectionStatus.textContent = '🟢 Connected';
+                connectionStatus.className = 'connection-status connected';
+            } else {
+                connectionStatus.textContent = '🔴 Disconnected';
+                connectionStatus.className = 'connection-status disconnected';
+            }
+        }
+        
+        function addToRecentScans(product) {
+            recentScans.unshift({
+                name: product.name,
+                price: product.price,
+                time: new Date().toLocaleTimeString()
+            });
+            
+            if (recentScans.length > 5) {
+                recentScans.pop();
+            }
+            
+            updateRecentScansList();
+        }
+        
+        function updateRecentScansList() {
+            recentScansList.innerHTML = '';
+            recentScans.forEach(scan => {
+                const item = document.createElement('div');
+                item.className = 'scan-item';
+                item.innerHTML = `
+                    <span class="name">${scan.name}</span>
+                    <span class="time">${scan.time}</span>
+                `;
+                recentScansList.appendChild(item);
+            });
+        }
+        
+        async function handleBarcode(barcode) {
+            try {
+                showStatus('Looking up product...', 'info');
+                
+                const serverUrl = window.location.origin;
+                const response = await fetch(`${serverUrl}/api/products/${barcode}`);
+                
+                if (response.ok) {
+                    const product = await response.json();
+                    if (product) {
+                        showProduct(product);
+                        sendToDesktop(product);
+                        addToRecentScans(product);
+                        showStatus('Product added to cart!', 'success');
+                        updateConnectionStatus(true);
+                        
+                        // Auto-close after 2 seconds
+                        setTimeout(() => {
+                            if (window.opener) {
+                                window.close();
+                            }
+                        }, 2000);
+                    } else {
+                        showStatus('Product not found in database', 'error');
+                    }
+                } else {
+                    showStatus('Product not found', 'error');
+                }
+            } catch (err) {
+                console.error('Error:', err);
+                showStatus('Error connecting to server', 'error');
+                updateConnectionStatus(false);
+            }
+        }
+        
+        function showProduct(product) {
+            document.getElementById('productName').textContent = product.name;
+            document.getElementById('productPrice').textContent = `$${Number(product.price).toFixed(2)}`;
+            document.getElementById('productBarcode').textContent = `Barcode: ${product.barcode}`;
+            productInfo.classList.remove('hidden');
+        }
+        
+        function sendToDesktop(product) {
+            if (window.opener) {
+                window.opener.postMessage({
+                    type: 'PRODUCT_SCANNED',
+                    product: product
+                }, '*');
+            } else if (window.parent) {
+                window.parent.postMessage({
+                    type: 'PRODUCT_SCANNED',
+                    product: product
+                }, '*');
+            }
+        }
+        
+        function startCamera() {
+            if (isScanning) return;
+            
+            Quagga.init({
+                inputStream: {
+                    name: "Live",
+                    type: "LiveStream",
+                    target: document.querySelector('#scanner'),
+                    constraints: {
+                        width: 400,
+                        height: 300,
+                        facingMode: "environment"
+                    }
+                },
+                decoder: {
+                    readers: [
+                        "code_128_reader",
+                        "ean_reader",
+                        "ean_8_reader",
+                        "code_39_reader",
+                        "code_39_vin_reader",
+                        "codabar_reader",
+                        "upc_reader",
+                        "upc_e_reader",
+                        "i2of5_reader"
+                    ]
+                },
+                locate: true,
+                locator: {
+                    patchSize: "medium",
+                    halfSample: true
+                }
+            }, function(err) {
+                if (err) {
+                    console.error('Quagga initialization error:', err);
+                    showStatus('Camera access denied. Please allow camera access.', 'error');
+                    return;
+                }
+                
+                isScanning = true;
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                showStatus('Camera active - point at barcode to scan', 'success');
+                
+                Quagga.start();
+            });
+            
+            Quagga.onDetected(function(data) {
+                if (data && data.codeResult) {
+                    const barcode = data.codeResult.code;
+                    console.log('Barcode detected:', barcode);
+                    handleBarcode(barcode);
+                }
+            });
+        }
+        
+        function stopCamera() {
+            if (!isScanning) return;
+            
+            Quagga.stop();
+            isScanning = false;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            showStatus('Camera stopped', 'info');
+        }
+        
+        function toggleManualInput() {
+            const isHidden = manualInput.classList.contains('hidden');
+            if (isHidden) {
+                manualInput.classList.remove('hidden');
+                barcodeInput.focus();
+            } else {
+                manualInput.classList.add('hidden');
+            }
+        }
+        
+        function addManualBarcode() {
+            const barcode = barcodeInput.value.trim();
+            if (barcode) {
+                handleBarcode(barcode);
+                barcodeInput.value = '';
+            }
+        }
+        
+        // Event listeners
+        startBtn.addEventListener('click', startCamera);
+        stopBtn.addEventListener('click', stopCamera);
+        manualBtn.addEventListener('click', toggleManualInput);
+        addManualBtn.addEventListener('click', addManualBarcode);
+        
+        barcodeInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addManualBarcode();
+            }
+        });
+        
+        // Auto-start camera on mobile devices
+        if (/android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(navigator.userAgent)) {
+            showStatus('Mobile device detected - ready to scan', 'info');
+            // Auto-start camera after a short delay
+            setTimeout(() => {
+                startCamera();
+            }, 1000);
+        } else {
+            showStatus('Desktop detected - please use mobile device for best experience', 'error');
+        }
+        
+        // Check connection status
+        setInterval(() => {
+            fetch(window.location.origin + '/api/products/test')
+                .then(response => {
+                    updateConnectionStatus(response.ok);
+                })
+                .catch(() => {
+                    updateConnectionStatus(false);
+                });
+        }, 5000);
+    </script>
+</body>
+</html>

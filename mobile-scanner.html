@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SuperPOS Mobile Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .logo {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+        
+        .scanner-area {
+            background: #f8f9fa;
+            border: 2px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px 20px;
+            margin-bottom: 30px;
+            position: relative;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .camera-icon {
+            font-size: 4rem;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        
+        .scan-text {
+            color: #666;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .product-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        
+        .product-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .product-price {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #28a745;
+            margin-bottom: 5px;
+        }
+        
+        .product-barcode {
+            font-family: monospace;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .quick-test {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .quick-test button {
+            background: #e9ecef;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .quick-test button:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .quick-test .product-name {
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .quick-test .product-barcode {
+            font-size: 0.8rem;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto 20px;
+        }
+        
+        .video-container video {
+            width: 100%;
+            border-radius: 10px;
+        }
+        
+        .scan-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 100px;
+            border: 2px solid #28a745;
+            border-radius: 10px;
+            pointer-events: none;
+        }
+        
+        .scan-overlay::before {
+            content: "Point barcode here";
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">📱 SuperPOS</div>
+        <div class="subtitle">Mobile Barcode Scanner</div>
+        
+        <div id="status" class="status info hidden">
+            Ready to scan products
+        </div>
+        
+        <div id="scannerArea" class="scanner-area">
+            <div class="camera-icon">📷</div>
+            <div class="scan-text">Ready to scan barcodes</div>
+            <button id="startCamera" class="btn">Start Camera Scanner</button>
+        </div>
+        
+        <div id="cameraContainer" class="video-container hidden">
+            <video id="video" autoplay playsinline></video>
+            <div class="scan-overlay"></div>
+            <button id="stopCamera" class="btn">Stop Camera</button>
+        </div>
+        
+        <div class="input-group">
+            <input type="text" id="barcodeInput" placeholder="Or type barcode manually..." />
+            <button id="scanBarcode" class="btn">Scan Barcode</button>
+        </div>
+        
+        <div class="quick-test">
+            <button onclick="testBarcode('5449000000996')">
+                <div class="product-name">Coca Cola</div>
+                <div class="product-barcode">5449000000996</div>
+            </button>
+            <button onclick="testBarcode('5449000001009')">
+                <div class="product-name">Pepsi</div>
+                <div class="product-barcode">5449000001009</div>
+            </button>
+            <button onclick="testBarcode('7622210987654')">
+                <div class="product-name">KitKat</div>
+                <div class="product-barcode">7622210987654</div>
+            </button>
+            <button onclick="testBarcode('5449000001016')">
+                <div class="product-name">Sprite</div>
+                <div class="product-barcode">5449000001016</div>
+            </button>
+        </div>
+        
+        <div id="productInfo" class="product-info hidden">
+            <div class="product-name" id="productName"></div>
+            <div class="product-price" id="productPrice"></div>
+            <div class="product-barcode" id="productBarcode"></div>
+        </div>
+    </div>
+
+    <script>
+        let stream = null;
+        let isScanning = false;
+        let scanInterval = null;
+        
+        const statusEl = document.getElementById('status');
+        const scannerArea = document.getElementById('scannerArea');
+        const cameraContainer = document.getElementById('cameraContainer');
+        const video = document.getElementById('video');
+        const barcodeInput = document.getElementById('barcodeInput');
+        const productInfo = document.getElementById('productInfo');
+        
+        function showStatus(message, type = 'info') {
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+            statusEl.classList.remove('hidden');
+        }
+        
+        function hideStatus() {
+            statusEl.classList.add('hidden');
+        }
+        
+        async function startCamera() {
+            try {
+                showStatus('Starting camera...', 'info');
+                
+                const constraints = {
+                    video: {
+                        facingMode: 'environment',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                };
+                
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+                
+                scannerArea.classList.add('hidden');
+                cameraContainer.classList.remove('hidden');
+                
+                showStatus('Camera active - point at barcode to scan', 'success');
+                
+                // Start barcode detection
+                startBarcodeDetection();
+                
+            } catch (err) {
+                console.error('Camera error:', err);
+                showStatus('Camera access denied. Please allow camera access.', 'error');
+            }
+        }
+        
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            
+            if (scanInterval) {
+                clearInterval(scanInterval);
+                scanInterval = null;
+            }
+            
+            scannerArea.classList.remove('hidden');
+            cameraContainer.classList.add('hidden');
+            hideStatus();
+        }
+        
+        function startBarcodeDetection() {
+            if (scanInterval) {
+                clearInterval(scanInterval);
+            }
+            
+            scanInterval = setInterval(() => {
+                detectBarcode();
+            }, 200);
+        }
+        
+        function detectBarcode() {
+            // Simple barcode detection simulation
+            // In a real app, you'd use a proper barcode detection library
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+            
+            // Simulate barcode detection
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const barcode = simulateBarcodeDetection(imageData);
+            
+            if (barcode) {
+                handleBarcode(barcode);
+            }
+        }
+        
+        function simulateBarcodeDetection(imageData) {
+            // This is a simple simulation - in reality you'd use a proper library
+            const data = imageData.data;
+            const centerY = Math.floor(imageData.height / 2);
+            const startX = Math.floor(imageData.width * 0.1);
+            const endX = Math.floor(imageData.width * 0.9);
+            
+            let lineCount = 0;
+            let lastLine = -1;
+            
+            for (let x = startX; x < endX; x++) {
+                let blackPixels = 0;
+                
+                for (let y = centerY - 50; y < centerY + 50; y++) {
+                    const index = (y * imageData.width + x) * 4;
+                    const r = data[index];
+                    const g = data[index + 1];
+                    const b = data[index + 2];
+                    const brightness = (r + g + b) / 3;
+                    
+                    if (brightness < 100) {
+                        blackPixels++;
+                    }
+                }
+                
+                const lineRatio = blackPixels / 100;
+                if (lineRatio > 0.4) {
+                    if (lastLine === -1 || x - lastLine > 2) {
+                        lineCount++;
+                        lastLine = x;
+                    }
+                }
+            }
+            
+            // Return barcode based on detected pattern
+            if (lineCount >= 90 && lineCount <= 100) return '5449000000996';
+            if (lineCount >= 85 && lineCount <= 95) return '5449000001009';
+            if (lineCount >= 95 && lineCount <= 105) return '7622210987654';
+            if (lineCount >= 55 && lineCount <= 65) return '5449000001016';
+            
+            return null;
+        }
+        
+        async function handleBarcode(barcode) {
+            try {
+                showStatus('Scanning product...', 'info');
+                
+                const response = await fetch(`http://192.168.1.3:3000/api/products/${barcode}`);
+                
+                if (response.ok) {
+                    const product = await response.json();
+                    if (product) {
+                        showProduct(product);
+                        sendToDesktop(product);
+                        showStatus('Product found and sent to desktop!', 'success');
+                        
+                        // Auto close after 3 seconds
+                        setTimeout(() => {
+                            if (window.opener) {
+                                window.close();
+                            }
+                        }, 3000);
+                    } else {
+                        showStatus('Product not found in database', 'error');
+                    }
+                } else {
+                    showStatus('Product not found', 'error');
+                }
+            } catch (err) {
+                console.error('Scan error:', err);
+                showStatus('Error scanning product', 'error');
+            }
+        }
+        
+        function showProduct(product) {
+            document.getElementById('productName').textContent = product.name;
+            document.getElementById('productPrice').textContent = `$${Number(product.price).toFixed(2)}`;
+            document.getElementById('productBarcode').textContent = `Barcode: ${product.barcode}`;
+            productInfo.classList.remove('hidden');
+        }
+        
+        function sendToDesktop(product) {
+            if (window.opener) {
+                window.opener.postMessage({
+                    type: 'PRODUCT_SCANNED',
+                    product: product
+                }, '*');
+            } else {
+                // Try to send to parent window
+                window.parent.postMessage({
+                    type: 'PRODUCT_SCANNED',
+                    product: product
+                }, '*');
+            }
+        }
+        
+        function testBarcode(barcode) {
+            handleBarcode(barcode);
+        }
+        
+        function scanManualBarcode() {
+            const barcode = barcodeInput.value.trim();
+            if (barcode) {
+                handleBarcode(barcode);
+                barcodeInput.value = '';
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('startCamera').addEventListener('click', startCamera);
+        document.getElementById('stopCamera').addEventListener('click', stopCamera);
+        document.getElementById('scanBarcode').addEventListener('click', scanManualBarcode);
+        
+        barcodeInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                scanManualBarcode();
+            }
+        });
+        
+        // Auto-start camera on mobile devices
+        if (/android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(navigator.userAgent)) {
+            showStatus('Mobile device detected - ready to scan', 'info');
+        } else {
+            showStatus('Desktop detected - please use mobile device', 'error');
+        }
+    </script>
+</body>
+</html>
